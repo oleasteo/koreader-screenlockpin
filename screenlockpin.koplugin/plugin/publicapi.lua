@@ -4,6 +4,7 @@ local logger = require("logger")
 local pluginSettings = require("plugin/settings")
 local screensaverUtil = require("plugin/util/screensaverutil")
 local lockscreenCtrl = require("plugin/ui/ctrl/lockscreenctrl")
+local PinValidators = require("plugin/pinvalidators")
 
 --
 -- Public API (for 3rd party plugins)
@@ -14,6 +15,10 @@ local ScreenLockPinPublicApi = {}
 
 ScreenLockPinPublicApi.isEnabled = pluginSettings.getEnabled
 ScreenLockPinPublicApi.isLocked = lockscreenCtrl.isActive
+
+function ScreenLockPinPublicApi:addPinValidator(validator)
+    PinValidators.add(validator)
+end
 
 function ScreenLockPinPublicApi:willLockOnBoot()
     return self:isEnabled() and pluginSettings.shouldLockOnBoot()
@@ -67,6 +72,5 @@ function ScreenLockPinPublicApi:unlock(cause)
     lockscreenCtrl.unlockScreen(cause)
 end
 
---
 
 return ScreenLockPinPublicApi
