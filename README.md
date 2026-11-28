@@ -93,6 +93,16 @@ See [publicapi.lua](screenlockpin.koplugin/plugin/publicapi.lua) for available
 methods. Please create an issue or PR if we're missing something that would be
 of use to you.
 
+Third-party plugins can register an additional PIN validator. It receives the
+entered PIN and must return `true` to accept it. The configured ScreenLockPin
+PIN remains valid as well; only one validator needs to accept the input.
+
+```lua
+lockScreen:addPinValidator(function(pin)
+   return validateWithYourAuthMethod(pin)
+end)
+```
+
 If you've built a plugin that integrates with the lock screen, kindly open a PR
 to list it here for others to find.
 

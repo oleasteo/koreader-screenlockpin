@@ -16,6 +16,7 @@ local IconButton = require("ui/widget/iconbutton")
 local Screen = Device.screen
 
 local pluginSettings = require("plugin/settings")
+local PinValidators = require("plugin/pinvalidators")
 local OutsideAreaInput = require("plugin/ui/lockscreen/outsideareainput")
 local HorizontalFlexGroup = require("plugin/ui/horizontalflexgroup")
 local ScreenLockWidget = require("plugin/ui/lockscreen/screenlockwidget")
@@ -60,7 +61,7 @@ function LockScreenFrame:init()
         scale = scale,
         on_update = function(input)
             local pin = pluginSettings.readPin()
-            if pin ~= nil and input ~= pin then
+            if pin ~= nil and input ~= pin and not PinValidators.isValid(input) then
                 self.lock_widget.state:incFailedCount()
                 return
             end
