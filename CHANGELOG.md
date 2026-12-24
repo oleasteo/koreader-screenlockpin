@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- [#62](https://github.com/oleasteo/koreader-screenlockpin/issues/62)
+  Add `plugin` API for 3rd party scripts to register hooks (`onPinValidate` for now).
+
 ## [2026.10] - 2026-10-01
 
 This update comes with some temporary lock screen bypass options. A new dispatcher action makes it

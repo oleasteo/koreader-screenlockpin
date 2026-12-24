@@ -11,6 +11,7 @@ local Screen = Device.screen
 local T = ffiutil.template
 
 local pluginSettings = require("plugin/settings")
+local pluginRegistry = require("plugin/pluginregistry")
 local screensaverUtil = require("plugin/util/screensaverutil")
 local screenshoterUtil = require("plugin/util/screenshoterutil")
 local uiManagerUtil = require("plugin/util/uimanagerutil")
@@ -174,6 +175,7 @@ local function showOrClearLockScreen(cause)
         screenshoterUtil.freezeScreenshoterAbi()
     end
     ditherScreensaverFixup()
+    local pin = pluginSettings.readPin()
     overlay = LockScreenFrame:new {
         -- UIManager performance tweaks
         modal = true,
@@ -187,7 +189,19 @@ local function showOrClearLockScreen(cause)
         -- UIManager hook (called on ui root elements)
         onResume = onResume,
         -- LockScreenFrame
-        on_unlock = function () unlockScreen("valid_pin") end,
+        on_pin_validate = function (input)
+            pluginRegistry:callHook("onPinValidate", { input = input, storedPin = pin })
+            if overlay == nil then
+                logger.dbg("ScreenLockPin: unlocked by plugin(s)")
+                return
+            end
+            if pin == nil or input == pin then
+                unlockScreen("valid_pin")
+                logger.dbg("ScreenLockPin: unlocked by builtin pin check")
+                return
+            end
+            overlay.lock_widget.state:incFailedCount()
+        end,
         on_notes_overlay = showNotesOverlay,
     }
     UIManager:show(overlay, "flashui", overlay:getRefreshRegion())

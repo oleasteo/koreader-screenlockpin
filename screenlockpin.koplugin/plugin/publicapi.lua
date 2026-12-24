@@ -2,6 +2,7 @@ local _ = require("gettext")
 local logger = require("logger")
 
 local pluginSettings = require("plugin/settings")
+local pluginRegistry = require("plugin/pluginregistry")
 local screensaverUtil = require("plugin/util/screensaverutil")
 local lockscreenCtrl = require("plugin/ui/ctrl/lockscreenctrl")
 
@@ -67,6 +68,21 @@ function ScreenLockPinPublicApi:unlock(cause)
     lockscreenCtrl.unlockScreen(cause)
 end
 
---
+ScreenLockPinPublicApi.plugin = {
+    --- Adds a plugin to the plugin registry to be used by ScreenLockPin.
+    --- @param plugin table The plugin to add.
+    --- @param plugin.id string A unique ID for the plugin.
+    --- @param plugin.name string The plugin name (required), human readable.
+    --- @param plugin.onPinValidate function|nil Called whenever a PIN input should be validated.
+    --- @param force boolean|nil Whether to silently override a plugin with the same ID, if already added.
+    register = function(_, plugin, force) pluginRegistry:add(plugin, force) end,
+    --- Checks if a given plugin (ID) is in the registry for ScreenLockPin to use.
+    --- @param pluginOrId string|table The ID of the plugin or the plugin table to check.
+    isActive = function(_, pluginOrId) return pluginRegistry:has(pluginOrId) end,
+    --- Removes a plugin from the registry to not be used by ScreenLockPin anymore.
+    --- @param pluginOrId string|table The ID of the plugin or the plugin table to remove.
+    --- @param force boolean|nil Whether to silently ignore if the plugin was not found.
+    remove = function(_, pluginOrId, force) pluginRegistry:remove(pluginOrId, force) end,
+}
 
 return ScreenLockPinPublicApi

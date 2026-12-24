@@ -28,7 +28,7 @@ local LockScreenFrame = InputContainer:extend {
     lock_widget = nil,
     status_text = nil,
     bottom_row = nil,
-    on_unlock = nil,
+    on_pin_validate = nil,
     on_notes_overlay = nil,
     visible = true,
     -- a slightly grown refresh region seems to reduce ghosting a little
@@ -59,13 +59,7 @@ function LockScreenFrame:init()
         ui_root = self,
         scale = scale,
         on_update = function(input)
-            local pin = pluginSettings.readPin()
-            if pin ~= nil and input ~= pin then
-                self.lock_widget.state:incFailedCount()
-                return
-            end
-            logger.dbg("ScreenLockPin: unlock")
-            self.on_unlock()
+            self.on_pin_validate(input)
         end
     }
     self.status_text = LockScreenStatusText:new {
