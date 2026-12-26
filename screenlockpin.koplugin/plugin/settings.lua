@@ -1,6 +1,7 @@
 local Device = require("device")
 local logger = require("logger")
 
+local umath = require("plugin/util/math")
 local PluginUpdateMgr = require("plugin/updatemanager")
 
 --
@@ -47,14 +48,14 @@ local pluginSettingsKeys = {
 local magic_salt = 59656535
 
 local function decryptPin(enc_pin, stored_salt)
-    local salt = stored_salt ~ magic_salt
-    return string.sub(tostring((enc_pin - salt) ~ salt), 2)
+    local salt = umath.bitXor(stored_salt, magic_salt)
+    return string.sub(tostring(umath.bitXor((enc_pin - salt), salt)), 2)
 end
 
 local function encryptPin(pin, stored_salt)
-    local salt = stored_salt ~ magic_salt
+    local salt = umath.bitXor(stored_salt, magic_salt)
     local pin_num = tonumber("1" .. pin)
-    return (pin_num ~ salt) + salt
+    return umath.bitXor(pin_num, salt) + salt
 end
 
 local function migrateSettings()
