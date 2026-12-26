@@ -121,6 +121,16 @@ well, to prevent any device access outside KOReader.
 
 ## ❔ FAQ
 
+### Is my PIN stored in plain text?
+
+If someone accesses your device settings file, the PIN can be mathematically
+derived from the (obfuscated) content. For long PINs (about 10 digits and
+longer), the PIN is stored in plain text as lua integers would overflow.
+
+We only obfuscate the PIN instead of using cryptographic hashes. This ensures a
+high performance PIN pad while not making the PIN too obvious to anyone
+accessing your device files.
+
 ### I have lost my PIN. How do I unlock?
 
 If you don't have *lock on boot* enabled, a hard reboot should suffice to get
@@ -128,9 +138,9 @@ you into the KOReader. Change your PIN from there.
 
 If you do have *lock on boot* enabled, you'll need access to the devices file
 system (e.g., USB or SSH). Inside the *koreader* directory, edit the
-*settings.reader.lua* file. Find the `screenlockpin_pin` option and change, if
-necessary. Make sure the value adheres the 3–12 digits constraint. Save, and
-reboot into KOReader.
+*settings.reader.lua* file. Find the `screenlockpin_pin` option. Change it to
+a plain string of a new PIN. Make sure the value adheres the 3–12 digits
+constraint. Save, and reboot into KOReader. Use the new PIN to unlock.
 
 ### How do I change the lock screen background?
 

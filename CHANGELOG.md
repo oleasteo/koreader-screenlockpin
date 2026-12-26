@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- [#65](https://github.com/oleasteo/koreader-screenlockpin/issues/65)
+  The stored PIN within device settings is obfuscated (simple maths) to make it less obvious to
+  people with file access. Note: this is only done for PINs that don't cause an integer overflow
+  (about 9 digits max). For very long PINs, the plain text PIN is still stored instead.
+
 ### Added
 
 - [#62](https://github.com/oleasteo/koreader-screenlockpin/issues/62)
