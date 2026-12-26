@@ -10,6 +10,9 @@ local lockscreenCtrl = require("plugin/ui/ctrl/lockscreenctrl")
 -- Public API (for 3rd party plugins)
 -- Available as `PluginShare.screen_lock_pin`.
 --
+-- In addition, a `PluginShare.on_screen_lock_pin_init` can be defined as a list of functions to be called during
+-- ScreenLockPin setup (before the first plugin hooks are fired).
+--
 
 local ScreenLockPinPublicApi = {}
 

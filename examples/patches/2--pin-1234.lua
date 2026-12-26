@@ -1,8 +1,10 @@
 local PluginShare = require("pluginshare")
-local UIManager = require("ui/uimanager")
 
--- wait for ScreenLockPin to initialize
-UIManager:nextTick(function()
+--
+-- This patch adds 1234 as valid PIN for ScreenLockPin.
+--
+
+function init()
     local slp = PluginShare.screen_lock_pin
 
     local myPlugin = {
@@ -16,4 +18,10 @@ UIManager:nextTick(function()
 
     slp.plugin:register(myPlugin)
     assert(slp.plugin:isActive(myPlugin), "Failed to activate plugin " .. myPlugin.id)
-end)
+end
+
+-- register init function to ScreenLockPin init hook
+local onInitHookName = "on_screen_lock_pin_init"
+assert(PluginShare[onInitHookName] ~= false, "ScreenLockPin already called init hook")
+if PluginShare[onInitHookName] == nil then PluginShare[onInitHookName] = {} end
+table.insert(PluginShare[onInitHookName], init)

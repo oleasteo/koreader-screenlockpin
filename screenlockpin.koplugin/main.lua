@@ -19,6 +19,15 @@ local ScreenLockPinPlugin = EventListener:extend { stopped = false }
 local last_suspend_ts = 0
 
 pluginSettings.init()
+assert(PluginShare.screen_lock_pin == nil, "Expected PluginShare.screen_lock_pin to be nil")
+PluginShare.screen_lock_pin = ScreenLockPinPublicApi
+if type(PluginShare.on_screen_lock_pin_init) == "table" then
+    for i,fn in ipairs(PluginShare.on_screen_lock_pin_init) do
+        assert(type(fn) == "function", "Expected on_screen_lock_pin_init[" .. i .. "] to be a function")
+        fn(ScreenLockPinPublicApi)
+    end
+    PluginShare.on_screen_lock_pin_init = false
+end
 
 logger.dbg("ScreenLockPin: monkey-patching UIManager:run")
 onBootHook.enable(function() ScreenLockPinPlugin.onBoot() end)
@@ -70,7 +79,7 @@ function ScreenLockPinPlugin:init()
     })
 
     self.public_api = ScreenLockPinPublicApi
-    PluginShare.screen_lock_pin = self.public_api
+    PluginShare.screen_lock_pin = ScreenLockPinPublicApi
 
     PluginShare.plugin_updater_v1.registerPause(function ()
         if lockscreenCtrl.isActive() then return "ScreenLockPin:LockScreen" end
