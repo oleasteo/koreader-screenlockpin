@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   The stored PIN within device settings is obfuscated (simple maths) to make it less obvious to
   people with file access. Note: this is only done for PINs that don't cause an integer overflow
   (about 9 digits max). For very long PINs, the plain text PIN is still stored instead.
+- Actions triggered by the public API will now have a `api/` prefix in the cause instead of `api_`.
 
 ### Added
 

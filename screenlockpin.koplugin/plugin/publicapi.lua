@@ -28,13 +28,13 @@ function ScreenLockPinPublicApi:willLockOnWakeup()
 end
 
 function ScreenLockPinPublicApi:enable(cause)
-    cause = "api_" .. (cause or "unknown")
+    cause = "api/" .. (cause or "unknown")
     logger.dbg("ScreenLockPin: enable via " .. cause)
     pluginSettings.setEnabled(true)
 end
 
 function ScreenLockPinPublicApi:disable(cause)
-    cause = "api_" .. (cause or "unknown")
+    cause = "api/" .. (cause or "unknown")
     logger.dbg("ScreenLockPin: disable via " .. cause)
     lockscreenCtrl.unlockScreen(cause)
     pluginSettings.setEnabled(false)
@@ -59,14 +59,14 @@ function ScreenLockPinPublicApi:toggleEnabled(cause)
 end
 
 function ScreenLockPinPublicApi:lock(cause)
-    cause = "api_" .. (cause or "unknown")
+    cause = "api/" .. (cause or "unknown")
     logger.dbg("ScreenLockPin: lock via " .. cause)
     screensaverUtil.showWhileAwake()
     lockscreenCtrl.showOrClearLockScreen(cause)
 end
 
 function ScreenLockPinPublicApi:unlock(cause)
-    cause = "api_" .. (cause or "unknown")
+    cause = "api/" .. (cause or "unknown")
     logger.dbg("ScreenLockPin: unlock via " .. cause)
     lockscreenCtrl.unlockScreen(cause)
 end
