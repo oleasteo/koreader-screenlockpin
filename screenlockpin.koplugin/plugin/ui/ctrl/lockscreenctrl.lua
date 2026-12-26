@@ -84,6 +84,7 @@ local function teardownScreensaverOrLockscreen()
     end
     screenshoterUtil.unfreezeScreenshoterAbi()
     if overlay ~= nil then
+        pluginRegistry:callHook("onDestroyLockScreen", { frame = overlay })
         overlay:free()
         overlay = nil
     end
@@ -161,6 +162,11 @@ local function ditherScreensaverFixup()
 end
 
 local function showOrClearLockScreen(cause)
+    if overlay == nil and pluginRegistry:scanHook("scanShouldSkipLock", { cause = cause, ret = false }) then
+        logger.dbg("ScreenLockPin: skipping lock due to plugin scan")
+        teardownScreensaverOrLockscreen()
+        return
+    end
     if cause == "resume" and overlay then
         logger.dbg("ScreenLockPin: ignoring duplicate resume trigger")
         -- ignore duplicate resume (triggered by plugin:onResume), it's already
@@ -205,6 +211,7 @@ local function showOrClearLockScreen(cause)
         on_notes_overlay = showNotesOverlay,
     }
     UIManager:show(overlay, "flashui", overlay:getRefreshRegion())
+    pluginRegistry:callHook("onCreateLockScreen", { frame = overlay, cause = cause })
 end
 
 return {

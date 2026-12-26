@@ -70,10 +70,16 @@ end
 
 ScreenLockPinPublicApi.plugin = {
     --- Adds a plugin to the plugin registry to be used by ScreenLockPin.
+    --- Plugin `scan*` hooks will receive a data table argument that also contains the `ret` return value. They must
+    --- return this data argument again; they can modify its contents, especially the `ret` value.
+    ---
     --- @param plugin table The plugin to add.
     --- @param plugin.id string A unique ID for the plugin.
     --- @param plugin.name string The plugin name (required), human readable.
     --- @param plugin.onPinValidate function|nil Called whenever a PIN input should be validated.
+    --- @param plugin.onCreateLockScreen function|nil Called when the lock screen is created.
+    --- @param plugin.onDestroyLockScreen function|nil Called when the lock screen is destroyed.
+    --- @param plugin.scanShouldSkipLock function|nil Called to allow plugins to skip the lock screen.
     --- @param force boolean|nil Whether to silently override a plugin with the same ID, if already added.
     register = function(_, plugin, force) pluginRegistry:add(plugin, force) end,
     --- Checks if a given plugin (ID) is in the registry for ScreenLockPin to use.

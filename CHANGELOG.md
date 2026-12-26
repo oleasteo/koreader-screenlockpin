@@ -15,7 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - [#62](https://github.com/oleasteo/koreader-screenlockpin/issues/62)
-  Add `plugin` API for 3rd party scripts to register hooks (`onPinValidate` for now).
+  Add `plugin` API for 3rd party scripts to register to hooks.
 
 ## [2026.10] - 2026-10-01
 
