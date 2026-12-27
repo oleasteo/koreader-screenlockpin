@@ -79,6 +79,8 @@ ScreenLockPinPublicApi.plugin = {
     --- @param plugin table The plugin to add.
     --- @param plugin.id string A unique ID for the plugin.
     --- @param plugin.name string The plugin name (required), human readable.
+    --- @param plugin.onEnable function|nil Called when the plugin is being enabled.
+    --- @param plugin.onDisable function|nil Called when the plugin is being disabled.
     --- @param plugin.onPinValidate function|nil Called whenever a PIN input should be validated.
     --- @param plugin.onCreateLockScreen function|nil Called when the lock screen is created.
     --- @param plugin.onDestroyLockScreen function|nil Called when the lock screen is destroyed.
@@ -87,7 +89,10 @@ ScreenLockPinPublicApi.plugin = {
     register = function(_, plugin, force) pluginRegistry:add(plugin, force) end,
     --- Checks if a given plugin (ID) is in the registry for ScreenLockPin to use.
     --- @param pluginOrId string|table The ID of the plugin or the plugin table to check.
-    isActive = function(_, pluginOrId) return pluginRegistry:has(pluginOrId) end,
+    exists = function(_, pluginOrId) return pluginRegistry:has(pluginOrId) end,
+    --- Checks if a given plugin (ID) is in the registry for ScreenLockPin to use and is enabled by the user.
+    --- @param pluginOrId string|table The ID of the plugin or the plugin table to check.
+    isActive = function(_, pluginOrId) return pluginRegistry:isActive(pluginOrId) end,
     --- Removes a plugin from the registry to not be used by ScreenLockPin anymore.
     --- @param pluginOrId string|table The ID of the plugin or the plugin table to remove.
     --- @param force boolean|nil Whether to silently ignore if the plugin was not found.

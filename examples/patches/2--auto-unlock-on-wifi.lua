@@ -90,6 +90,7 @@ local function init()
         name = "Unlock on WiFi",
         description = "Skips the device lock if any known WiFi is found.",
 
+        onDisable = stopNwListener,
         scanShouldSkipLock = function(data)
             if data.cause ~= "resume" and data.cause ~= "boot" then return data end
             local ssid = checkConnection()

@@ -11,6 +11,7 @@ local Notification = require("ui/widget/notification")
 local T = ffiUtil.template
 
 local pluginSettings = require("plugin/settings")
+local pluginRegistry = require("plugin/pluginregistry")
 local pluginApi = require("plugin/publicapi")
 local PluginUpdateMgr = require("plugin/updatemanager")
 local settingsCtrl = require("plugin/ui/ctrl/settingsctrl")
@@ -28,6 +29,21 @@ local function getPluginDir()
 end
 
 local meta_origin = dofile(getPluginDir() .. "/_meta.lua")
+
+local function pluginsMenuItems()
+    local list = {};
+    for _,plugin in pairs(pluginRegistry.registry) do
+        table.insert(list, {
+            text = plugin.name,
+            checked_func = function() return pluginSettings.isPluginEnabled(plugin.id) end,
+            callback = function() pluginRegistry:togglePluginEnabled(plugin.id) end,
+            hold_callback = plugin.description and function()
+                UIManager:show(InfoMessage:new { text = plugin.description })
+            end,
+        })
+    end
+    return list
+end
 
 local menus = {
     screenlockpin_config = {
@@ -72,6 +88,11 @@ local menus = {
                 callback = function()
                     PluginUpdateMgr.instance:checkNow({ silent = false })
                 end,
+            },
+            {
+                text = _("Plugins"),
+                enabled_func = function() return next(pluginRegistry.registry) ~= nil end,
+                sub_item_table = pluginsMenuItems(),
                 separator = true,
             },
             {
@@ -88,6 +109,7 @@ local menus = {
                         end,
                     })
                 end,
+                separator = true,
             },
             {
                 text = _("About"),
@@ -180,4 +202,14 @@ end
 insertExitSettings(reader_order)
 insertExitSettings(fm_order)
 
-return menus
+local function updatePluginsList()
+    local menu = menus.screenlockpin_config.sub_item_table
+    local pluginsmenu = menu[first_index_where(menu, function(it) return it.text == _("Plugins") end)]
+    pluginsmenu.sub_item_table = pluginsMenuItems()
+end
+
+table.insert(pluginRegistry.on_registry_change, updatePluginsList)
+
+return {
+    menus = menus,
+}

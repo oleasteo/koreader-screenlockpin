@@ -39,6 +39,7 @@ local pluginSettingsKeys = {
     "screenlockpin_update_reminder_interval",
     "screenlockpin_short_suspend_threshold",
     "screenlockpin_disable_next",
+    "screenlockpin_plugins_state",
 
     "plugin_updater#screenlockpin:checked_at",
     "plugin_updater#screenlockpin:dismissed_at",
@@ -142,6 +143,9 @@ local function mergeDefaultSettings()
     end
     if G_reader_settings:hasNot("screenlockpin_disable_next") then
         G_reader_settings:makeFalse("screenlockpin_disable_next")
+    end
+    if G_reader_settings:hasNot("screenlockpin_plugins_state") then
+        G_reader_settings:saveSetting("screenlockpin_plugins_state", {})
     end
 end
 
@@ -466,6 +470,21 @@ local function useDisableNext()
 end
 
 --
+-- Plugin Management
+--
+
+local function isPluginEnabled(id)
+    local map = G_reader_settings:readSetting("screenlockpin_plugins_state")
+    if map[id] == false then return false end
+    return true
+end
+
+local function setPluginEnabled(id, bool)
+    local map = G_reader_settings:readSetting("screenlockpin_plugins_state")
+    if bool then map[id] = nil else map[id] = false end
+end
+
+--
 -- Cleanup
 --
 
@@ -523,6 +542,9 @@ return {
     toggleDisableNext = toggleDisableNext,
     setDisableNext = setDisableNext,
     useDisableNext = useDisableNext,
+
+    isPluginEnabled = isPluginEnabled,
+    setPluginEnabled = setPluginEnabled,
 
     readPersistentCache = readPersistentCache,
     putPersistentCache = putPersistentCache,

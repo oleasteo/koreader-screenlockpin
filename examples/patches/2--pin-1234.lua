@@ -17,7 +17,6 @@ function init()
     }
 
     slp.plugin:register(myPlugin)
-    assert(slp.plugin:isActive(myPlugin), "Failed to activate plugin " .. myPlugin.id)
 end
 
 -- register init function to ScreenLockPin init hook
