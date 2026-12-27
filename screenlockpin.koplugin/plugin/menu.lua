@@ -51,7 +51,7 @@ local menus = {
         text = _("Lock screen"),
         sub_item_table = {
             {
-                text = _("Enable Lock Screen"),
+                text = _("Enable lock screen"),
                 checked_func = options_enabled,
                 check_callback_updates_menu = true,
                 callback = function(menu_instance)

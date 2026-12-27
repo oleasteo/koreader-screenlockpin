@@ -88,7 +88,7 @@ local function init()
     PluginShare.screen_lock_pin.plugin:register {
         id = "auto-unlock-on-wifi",
         name = "Unlock on WiFi",
-        description = "Skips the device lock if any known WiFi is found.",
+        description = "Skips the device lock if WiFi is connected.",
 
         onDisable = stopNwListener,
         scanShouldSkipLock = function(data)
