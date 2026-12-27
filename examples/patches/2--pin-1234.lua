@@ -10,8 +10,10 @@ function init()
     local myPlugin = {
         id = "pin-1234",
         name = "Unlock with 1234",
+        description = "Adds a master PIN to unlock the device. Mainly for testing and as a simple example plugin patch.",
+
         onPinValidate = function(data)
-            require("logger").dbg("Checking 1234 PIN with", require("dump")(data))
+--            require("logger").dbg("Checking 1234 PIN with", require("dump")(data))
             if data.input == "1234" then slp:unlock("plugin:pin-1234") end
         end,
     }
