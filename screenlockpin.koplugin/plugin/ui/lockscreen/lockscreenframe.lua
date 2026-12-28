@@ -147,6 +147,9 @@ function LockScreenFrame:init()
 
     table.insert(self, self.outside_input)
     table.insert(self, self.vgroup)
+
+    local ui = require("apps/reader/readerui").instance or require("apps/filemanager/filemanager").instance
+    if ui then self.active_widgets = { ui.devicelistener, ui.networklistener } end
 end
 
 function LockScreenFrame:onKbdNumber(_, evt)

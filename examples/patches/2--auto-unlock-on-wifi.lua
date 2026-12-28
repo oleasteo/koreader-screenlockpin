@@ -1,6 +1,5 @@
 local _ = require("gettext")
 local ffiutil = require("ffi/util")
-local Device = require("device")
 local logger = require("logger")
 local PluginShare = require("pluginshare")
 local UIManager = require("ui/uimanager")
@@ -78,11 +77,7 @@ local function init()
             end,
         }
         UIManager:show(nwListener)
-        if not nwListener:runCheck() and Device:hasWifiRestore() and not NetworkMgr:isConnected() then
-            logger.dbg("ScreenLockPin: Prompting WiFi to restore in the background")
-            NetworkMgr:restoreWifiAsync()
-            NetworkMgr:scheduleConnectivityCheck()
-        end
+        nwListener:runCheck()
     end
 
     PluginShare.screen_lock_pin.plugin:register {

@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   (about 9 digits max). For very long PINs, the plain text PIN is still stored instead.
 - Actions triggered by the public API will now have a `api/` prefix in the cause instead of `api_`.
 
+### Fixed
+
+- The network listener is now ensured to run in the background when the lock screen is shown.
+
 ### Added
 
 - [#62](https://github.com/oleasteo/koreader-screenlockpin/issues/62)
