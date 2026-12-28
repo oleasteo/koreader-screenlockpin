@@ -208,7 +208,6 @@ the bottom of the panel. It also includes a render fix after device deep sleep.
 Merry Christmas 🎄 and a happy new year! 🚀
 
 ### Added
-## [2026.10] - 2026-10-01
 
 - [#8](https://github.com/oleasteo/koreader-screenlockpin/issues/8)
   Device status text with time, battery, and frontlight. 
