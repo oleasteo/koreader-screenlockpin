@@ -23,7 +23,6 @@ and more…
 - 🪄 **Instant unlock** — immediate response, no extra confirmation button
 - 🪧 **Contact notes** — people should know how to return a lost device
 - 🎯 **Customizable layout** — can be configured for single-handed use
-- 🔆 **Frontlight control** — easily turn on the screen light in a dark environment
 - 🪃 **Lightweight design** — optimized for performance
 - 🗽 **PIN length** — 3 to 12 digits
 - ⏱️ **Deferred locking** — bypass lockscreen for short sleep periods
@@ -62,11 +61,15 @@ group.
 
 ### Frontlight Control
 
-If frontlight controls are enabled (the default), tapping the lock screen outside the visible frame
-area adjusts the frontlight brightness. Tapping the upper half of the screen increases brightness,
-while tapping the lower half decreases it. Long-pressing the upper half sets the brightness to
-maximum; long-pressing the lower half turns the frontlight off. If frontlight controls is set to
-long-press only mode, the long-press will use steps instead (like tapping in normal mode).
+The frontlight control is disabled by default as we now support gestures associated with the
+frontlight. Note that as of now, the gestures of the active UI behind the lock (file manager or
+reader) are used.
+
+If frontlight controls are enabled, tapping the lock screen outside the visible frame area adjusts
+the frontlight brightness. Tapping the upper half of the screen increases brightness, while
+tapping the lower half decreases it. Long-pressing the upper half sets the brightness to maximum;
+long-pressing the lower half turns the frontlight off. If frontlight controls is set to long-press
+only mode, the long-press will use steps instead (like tapping in normal mode).
 
 ---
 

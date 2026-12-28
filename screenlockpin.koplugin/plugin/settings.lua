@@ -133,7 +133,7 @@ local function mergeDefaultSettings()
         G_reader_settings:makeTrue("screenlockpin_prevent_screenshots")
     end
     if G_reader_settings:hasNot("screenlockpin_frontlight_mode") then
-        G_reader_settings:saveSetting("screenlockpin_frontlight_mode", "on")
+        G_reader_settings:saveSetting("screenlockpin_frontlight_mode", "off")
     end
     if G_reader_settings:hasNot("screenlockpin_button_feedback_mode") then
         G_reader_settings:saveSetting("screenlockpin_button_feedback_mode", "system")

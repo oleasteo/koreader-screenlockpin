@@ -12,6 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   people with file access. Note: this is only done for PINs that don't cause an integer overflow
   (about 9 digits max). For very long PINs, the plain text PIN is still stored instead.
 - Actions triggered by the public API will now have a `api/` prefix in the cause instead of `api_`.
+- The default frontlight mode is now `off`; frontlight gestures can be configured with the UI
+  gesture managers. The custom frontlight control will probably be removed once we create a
+  dedicated gesture manager for the lock screen.
 
 ### Fixed
 
