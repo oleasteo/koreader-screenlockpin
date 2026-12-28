@@ -149,7 +149,9 @@ function LockScreenFrame:init()
     table.insert(self, self.vgroup)
 
     local ui = require("apps/reader/readerui").instance or require("apps/filemanager/filemanager").instance
-    if ui then self.active_widgets = { ui.devicelistener, ui.networklistener } end
+    if ui then
+        self.active_widgets = { ui.devicelistener, ui.networklistener, ui.screenlockpin }
+    end
 end
 
 function LockScreenFrame:onKbdNumber(_, evt)
@@ -235,7 +237,7 @@ function LockScreenFrame:relayout(refreshmode)
     self.lock_widget:onScreenResize(screen_dimen)
     self.bottom_row:setWidth(self.lock_widget._width)
     if self.notes_always ~= nil then self.notes_always:setWidth(self.lock_widget._width) end
-    self.outside_input.screen_mid = screen_dimen.h / 2
+    self.outside_input:relayout(screen_dimen)
     self._refresh_region = nil
     self._content_region = nil
     self.lockpanel_vgroup:resetLayout()
