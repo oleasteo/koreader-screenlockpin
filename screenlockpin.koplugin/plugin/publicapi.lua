@@ -79,6 +79,7 @@ ScreenLockPinPublicApi.plugin = {
     --- @param plugin table The plugin to add.
     --- @param plugin.id string A unique ID for the plugin.
     --- @param plugin.name string The plugin name (required), human readable.
+    --- @param plugin.description string Plugin description to show the user (menu long tap).
     --- @param plugin.onEnable function|nil Called when the plugin is being enabled.
     --- @param plugin.onDisable function|nil Called when the plugin is being disabled.
     --- @param plugin.onPinValidate function|nil Called whenever a PIN input should be validated.
