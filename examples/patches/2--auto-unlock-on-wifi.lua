@@ -1,7 +1,6 @@
 local _ = require("gettext")
 local ffiutil = require("ffi/util")
 local logger = require("logger")
-local PluginShare = require("pluginshare")
 local UIManager = require("ui/uimanager")
 local NetworkMgr = require("ui/network/manager")
 local EventListener = require("ui/widget/eventlistener")
@@ -57,7 +56,7 @@ end
 
 NetworkListener.onNetworkConnected = NetworkListener.runCheck
 
-local function init()
+local function init(slp)
     local nwListener = nil
 
     local function stopNwListener()
@@ -70,7 +69,7 @@ local function init()
         if nwListener ~= nil then return end
         nwListener = NetworkListener:new {
             on_connection = function(ssid)
-                PluginShare.screen_lock_pin:unlock("wifi-connection")
+                slp:unlock("wifi-connection")
                 logger.dbg("ScreenLockPin: Auto unlock due to WiFi connection:", ssid)
                 notifyUnlockedBy(ssid)
                 stopNwListener()
@@ -80,7 +79,7 @@ local function init()
         nwListener:runCheck()
     end
 
-    PluginShare.screen_lock_pin.plugin:register {
+    slp.plugin:register {
         id = "auto-unlock-on-wifi",
         name = "Unlock on WiFi",
         description = "Skips the device lock if WiFi is connected.",
@@ -104,8 +103,19 @@ local function init()
     }
 end
 
--- register init function to ScreenLockPin init hook
-local onInitHookName = "on_screen_lock_pin_init"
-assert(PluginShare[onInitHookName] ~= false, "ScreenLockPin already called init hook")
-if PluginShare[onInitHookName] == nil then PluginShare[onInitHookName] = {} end
-table.insert(PluginShare[onInitHookName], init)
+-- call init function on SLP init
+
+local function onScreenLockPinReady(cb)
+    local PluginShare = require("pluginshare")
+    if PluginShare.screen_lock_pin then
+        -- already ready
+        cb(PluginShare.screen_lock_pin)
+    else
+        -- register init function to ScreenLockPin init hook
+        local onInitHookName = "on_screen_lock_pin_init"
+        assert(PluginShare[onInitHookName] ~= false, "ScreenLockPin already called init hook")
+        if PluginShare[onInitHookName] == nil then PluginShare[onInitHookName] = {} end
+        table.insert(PluginShare[onInitHookName], cb)
+    end
+end
+onScreenLockPinReady(init)

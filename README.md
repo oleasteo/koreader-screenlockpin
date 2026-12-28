@@ -79,25 +79,38 @@ We do expose an interface to use in foreign plugins. For example, a plugin could
 use this API to disable the lock screen based on external factors like date or
 time.
 
-The interface can be accessed like this:
+The interface can be accessed via `PluginShare.screen_lock_pin`. For patches that (may) run before
+the plugin exposed its API, use this snippet:
 
 ```lua
-local PluginShare = require("pluginshare")
-
-function yourFunction()
-   local lockScreen = PluginShare.screen_lock_pin
-   if not lockScreen then return end
-   -- safely use lockScreen here
-   -- e.g., lockScreen:lock()
+local function init(slp)
+   -- safely use the public API via `slp`
 end
+
+-- call init function on SLP init
+
+local function onScreenLockPinReady(cb)
+   local PluginShare = require("pluginshare")
+   if PluginShare.screen_lock_pin then
+      -- already ready
+      cb(PluginShare.screen_lock_pin)
+   else
+      -- register init function to ScreenLockPin init hook
+      local onInitHookName = "on_screen_lock_pin_init"
+      assert(PluginShare[onInitHookName] ~= false, "ScreenLockPin already called init hook")
+      if PluginShare[onInitHookName] == nil then PluginShare[onInitHookName] = {} end
+      table.insert(PluginShare[onInitHookName], cb)
+   end
+end
+onScreenLockPinReady(init)
 ```
 
-See [publicapi.lua](screenlockpin.koplugin/plugin/publicapi.lua) for available
-methods. Please create an issue or PR if we're missing something that would be
-of use to you.
+Check [publicapi.lua](screenlockpin.koplugin/plugin/publicapi.lua) for the available API, and get
+inspired by our [examples](examples/). Please create an issue or PR if we're missing something that
+would be of use to you.
 
-If you've built a plugin that integrates with the lock screen, kindly open a PR
-to list it here for others to find.
+If you've built a plugin / patch that integrates with the lock screen, kindly open a PR to list it
+here for others to find.
 
 <!--
 
