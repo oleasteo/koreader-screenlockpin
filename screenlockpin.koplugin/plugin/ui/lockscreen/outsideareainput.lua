@@ -14,7 +14,6 @@ local pluginSettings = require("plugin/settings")
 local GESTURE_ACTIONS_CLONE = {
     screenlockpin_unlock = true,
     suspend = true,
-    show_frontlight_dialog = true,
     toggle_frontlight = true,
     set_frontlight = true,
     increase_frontlight = true,
