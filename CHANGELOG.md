@@ -5,6 +5,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2026.12] - 2026-12-28
+
+A big update with many user requests being handled.
+
+We now handle selected gestures (unlock, frontlight, suspend) in accordance with the UI app behind
+the lock screen. Make sure to set up your unlock gesture for both the file manager and the reader
+to avoid confusion. The public API now exposes some hooks in form of plugins to customize the lock
+screen for specific needs.
+An example script to automatically unlock when connected to WiFi (as per user request) can be found
+in the repository.
+Lastly, most PINs will now be stored obfuscated. Not hashed (for performance reasons), but just
+mathematically obscured to hide it from readers of the settings file. No action required. The
+obfuscation is only performed with PINs that don't cause number overflows (up to 9 digit PINs in
+tests).
+
+Cheers and get well into 2027 🥂🎇
+
 ### Changed
 
 - [#65](https://github.com/oleasteo/koreader-screenlockpin/issues/65)
@@ -191,6 +208,7 @@ the bottom of the panel. It also includes a render fix after device deep sleep.
 Merry Christmas 🎄 and a happy new year! 🚀
 
 ### Added
+## [2026.10] - 2026-10-01
 
 - [#8](https://github.com/oleasteo/koreader-screenlockpin/issues/8)
   Device status text with time, battery, and frontlight. 
