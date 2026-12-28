@@ -28,7 +28,7 @@ local LockScreenFrame = InputContainer:extend {
     lock_widget = nil,
     status_text = nil,
     bottom_row = nil,
-    on_unlock = nil,
+    on_pin_validate = nil,
     on_notes_overlay = nil,
     visible = true,
     -- a slightly grown refresh region seems to reduce ghosting a little
@@ -59,13 +59,7 @@ function LockScreenFrame:init()
         ui_root = self,
         scale = scale,
         on_update = function(input)
-            local pin = pluginSettings.readPin()
-            if pin ~= nil and input ~= pin then
-                self.lock_widget.state:incFailedCount()
-                return
-            end
-            logger.dbg("ScreenLockPin: unlock")
-            self.on_unlock()
+            self.on_pin_validate(input)
         end
     }
     self.status_text = LockScreenStatusText:new {
@@ -153,6 +147,11 @@ function LockScreenFrame:init()
 
     table.insert(self, self.outside_input)
     table.insert(self, self.vgroup)
+
+    local ui = require("apps/reader/readerui").instance or require("apps/filemanager/filemanager").instance
+    if ui then
+        self.active_widgets = { ui.devicelistener, ui.networklistener, ui.screenlockpin }
+    end
 end
 
 function LockScreenFrame:onKbdNumber(_, evt)
@@ -238,7 +237,7 @@ function LockScreenFrame:relayout(refreshmode)
     self.lock_widget:onScreenResize(screen_dimen)
     self.bottom_row:setWidth(self.lock_widget._width)
     if self.notes_always ~= nil then self.notes_always:setWidth(self.lock_widget._width) end
-    self.outside_input.screen_mid = screen_dimen.h / 2
+    self.outside_input:relayout(screen_dimen)
     self._refresh_region = nil
     self._content_region = nil
     self.lockpanel_vgroup:resetLayout()

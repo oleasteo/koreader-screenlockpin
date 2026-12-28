@@ -1,6 +1,7 @@
 local Device = require("device")
 local logger = require("logger")
 
+local umath = require("plugin/util/math")
 local PluginUpdateMgr = require("plugin/updatemanager")
 
 --
@@ -8,7 +9,8 @@ local PluginUpdateMgr = require("plugin/updatemanager")
 --
 
 local isEnabled, hasPin, isScreensaverDelay, shouldLockOnWakeup,
-    stashOriginScreensaverDelay, restoreOriginScreensaverDelay
+    stashOriginScreensaverDelay, restoreOriginScreensaverDelay,
+    storePin
 
 --
 -- Init
@@ -37,11 +39,25 @@ local pluginSettingsKeys = {
     "screenlockpin_update_reminder_interval",
     "screenlockpin_short_suspend_threshold",
     "screenlockpin_disable_next",
+    "screenlockpin_plugins_state",
 
     "plugin_updater#screenlockpin:checked_at",
     "plugin_updater#screenlockpin:dismissed_at",
     "plugin_updater#screenlockpin:dismissed",
 }
+
+local magic_salt = 59656535
+
+local function decryptPin(enc_pin, stored_salt)
+    local salt = umath.bitXor(stored_salt, magic_salt)
+    return string.sub(tostring(umath.bitXor((enc_pin - salt), salt)), 2)
+end
+
+local function encryptPin(pin, stored_salt)
+    local salt = umath.bitXor(stored_salt, magic_salt)
+    local pin_num = tonumber("1" .. pin)
+    return umath.bitXor(pin_num, salt) + salt
+end
 
 local function migrateSettings()
     -- migrate from 2025.10
@@ -65,6 +81,9 @@ local function migrateSettings()
             G_reader_settings:saveSetting("screenlockpin_ui_scale", math.floor(uiScale * 100))
         end
     end
+    -- migrate to 2026.12 (obfuscated pin store)
+    local stored_pin = G_reader_settings:readSetting("screenlockpin_pin")
+    if type(stored_pin) == "string" then storePin(stored_pin) end
 end
 
 local function mergeDefaultSettings()
@@ -114,7 +133,7 @@ local function mergeDefaultSettings()
         G_reader_settings:makeTrue("screenlockpin_prevent_screenshots")
     end
     if G_reader_settings:hasNot("screenlockpin_frontlight_mode") then
-        G_reader_settings:saveSetting("screenlockpin_frontlight_mode", "on")
+        G_reader_settings:saveSetting("screenlockpin_frontlight_mode", "off")
     end
     if G_reader_settings:hasNot("screenlockpin_button_feedback_mode") then
         G_reader_settings:saveSetting("screenlockpin_button_feedback_mode", "system")
@@ -124,6 +143,9 @@ local function mergeDefaultSettings()
     end
     if G_reader_settings:hasNot("screenlockpin_disable_next") then
         G_reader_settings:makeFalse("screenlockpin_disable_next")
+    end
+    if G_reader_settings:hasNot("screenlockpin_plugins_state") then
+        G_reader_settings:saveSetting("screenlockpin_plugins_state", {})
     end
 end
 
@@ -291,17 +313,43 @@ end
 --
 
 local function readPin()
-    return G_reader_settings:readSetting("screenlockpin_pin")
+    local data = G_reader_settings:readSetting("screenlockpin_pin")
+    if data == nil then return nil end
+    if type(data) == "string" then return data end
+    assert(type(data) == "table", "corrupt data stored (pin)")
+    if data._v == 1 then
+        assert(type(data.value) == "string", "corrupt data stored (pin.value)")
+        return data.value
+    end
+    assert(data._v == 2, "corrupt data stored (pin._v)")
+    assert(type(data.value) == "number", "corrupt data stored (pin.value)")
+    assert(type(data.salt) == "number", "corrupt data stored (pin.salt)")
+    return decryptPin(data.value, data.salt)
 end
 
 function hasPin()
     return readPin() ~= nil
 end
 
+function storePin(next_pin)
+    local stored_salt = math.random(1000, 99999999)
+    -- test encryption + decryption to determine if the obfuscation algorithm works.
+    -- for long pin strings (about 10 digits upward), the algorithm doesn't work due to number overflow
+    local enc = encryptPin(next_pin, stored_salt)
+    local dec = decryptPin(enc, stored_salt)
+    if dec == next_pin then
+        G_reader_settings:saveSetting("screenlockpin_pin", { _v = 2, salt = stored_salt, value = encryptPin(next_pin, stored_salt) })
+        return
+    end
+    -- fallback plain text store
+    logger.dbg("ScreenLockPin: PIN cannot be obfuscated; saving in plain text")
+    G_reader_settings:saveSetting("screenlockpin_pin", { _v = 1, value = next_pin })
+end
+
 local function setPin(next_pin)
     --logger.dbg("ScreenLockPin: updating PIN to " .. next_pin)
     logger.dbg("ScreenLockPin: updating PIN to [redacted]")
-    G_reader_settings:saveSetting("screenlockpin_pin", next_pin)
+    storePin(next_pin)
     enable()
 end
 
@@ -422,6 +470,21 @@ local function useDisableNext()
 end
 
 --
+-- Plugin Management
+--
+
+local function isPluginEnabled(id)
+    local map = G_reader_settings:readSetting("screenlockpin_plugins_state")
+    if map[id] == false then return false end
+    return true
+end
+
+local function setPluginEnabled(id, bool)
+    local map = G_reader_settings:readSetting("screenlockpin_plugins_state")
+    if bool then map[id] = nil else map[id] = false end
+end
+
+--
 -- Cleanup
 --
 
@@ -479,6 +542,9 @@ return {
     toggleDisableNext = toggleDisableNext,
     setDisableNext = setDisableNext,
     useDisableNext = useDisableNext,
+
+    isPluginEnabled = isPluginEnabled,
+    setPluginEnabled = setPluginEnabled,
 
     readPersistentCache = readPersistentCache,
     putPersistentCache = putPersistentCache,

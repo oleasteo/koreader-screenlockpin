@@ -23,7 +23,6 @@ and more…
 - 🪄 **Instant unlock** — immediate response, no extra confirmation button
 - 🪧 **Contact notes** — people should know how to return a lost device
 - 🎯 **Customizable layout** — can be configured for single-handed use
-- 🔆 **Frontlight control** — easily turn on the screen light in a dark environment
 - 🪃 **Lightweight design** — optimized for performance
 - 🗽 **PIN length** — 3 to 12 digits
 - ⏱️ **Deferred locking** — bypass lockscreen for short sleep periods
@@ -62,11 +61,15 @@ group.
 
 ### Frontlight Control
 
-If frontlight controls are enabled (the default), tapping the lock screen outside the visible frame
-area adjusts the frontlight brightness. Tapping the upper half of the screen increases brightness,
-while tapping the lower half decreases it. Long-pressing the upper half sets the brightness to
-maximum; long-pressing the lower half turns the frontlight off. If frontlight controls is set to
-long-press only mode, the long-press will use steps instead (like tapping in normal mode).
+The frontlight control is disabled by default as we now support gestures associated with the
+frontlight. Note that as of now, the gestures of the active UI behind the lock (file manager or
+reader) are used.
+
+If frontlight controls are enabled, tapping the lock screen outside the visible frame area adjusts
+the frontlight brightness. Tapping the upper half of the screen increases brightness, while
+tapping the lower half decreases it. Long-pressing the upper half sets the brightness to maximum;
+long-pressing the lower half turns the frontlight off. If frontlight controls is set to long-press
+only mode, the long-press will use steps instead (like tapping in normal mode).
 
 ---
 
@@ -76,25 +79,38 @@ We do expose an interface to use in foreign plugins. For example, a plugin could
 use this API to disable the lock screen based on external factors like date or
 time.
 
-The interface can be accessed like this:
+The interface can be accessed via `PluginShare.screen_lock_pin`. For patches that (may) run before
+the plugin exposed its API, use this snippet:
 
 ```lua
-local PluginShare = require("pluginshare")
-
-function yourFunction()
-   local lockScreen = PluginShare.screen_lock_pin
-   if not lockScreen then return end
-   -- safely use lockScreen here
-   -- e.g., lockScreen:lock()
+local function init(slp)
+   -- safely use the public API via `slp`
 end
+
+-- call init function on SLP init
+
+local function onScreenLockPinReady(cb)
+   local PluginShare = require("pluginshare")
+   if PluginShare.screen_lock_pin then
+      -- already ready
+      cb(PluginShare.screen_lock_pin)
+   else
+      -- register init function to ScreenLockPin init hook
+      local onInitHookName = "on_screen_lock_pin_init"
+      assert(PluginShare[onInitHookName] ~= false, "ScreenLockPin already called init hook")
+      if PluginShare[onInitHookName] == nil then PluginShare[onInitHookName] = {} end
+      table.insert(PluginShare[onInitHookName], cb)
+   end
+end
+onScreenLockPinReady(init)
 ```
 
-See [publicapi.lua](plugin/publicapi.lua) for available
-methods. Please create an issue or PR if we're missing something that would be
-of use to you.
+Check [publicapi.lua](plugin/publicapi.lua) for the available API, and get
+inspired by our [examples](examples/). Please create an issue or PR if we're missing something that
+would be of use to you.
 
-If you've built a plugin that integrates with the lock screen, kindly open a PR
-to list it here for others to find.
+If you've built a plugin / patch that integrates with the lock screen, kindly open a PR to list it
+here for others to find.
 
 <!--
 
@@ -121,6 +137,16 @@ well, to prevent any device access outside KOReader.
 
 ## ❔ FAQ
 
+### Is my PIN stored in plain text?
+
+If someone accesses your device settings file, the PIN can be mathematically
+derived from the (obfuscated) content. For long PINs (about 10 digits and
+longer), the PIN is stored in plain text as lua integers would overflow.
+
+We only obfuscate the PIN instead of using cryptographic hashes. This ensures a
+high performance PIN pad while not making the PIN too obvious to anyone
+accessing your device files.
+
 ### I have lost my PIN. How do I unlock?
 
 If you don't have *lock on boot* enabled, a hard reboot should suffice to get
@@ -128,9 +154,9 @@ you into the KOReader. Change your PIN from there.
 
 If you do have *lock on boot* enabled, you'll need access to the devices file
 system (e.g., USB or SSH). Inside the *koreader* directory, edit the
-*settings.reader.lua* file. Find the `screenlockpin_pin` option and change, if
-necessary. Make sure the value adheres the 3–12 digits constraint. Save, and
-reboot into KOReader.
+*settings.reader.lua* file. Find the `screenlockpin_pin` option. Change it to
+a plain string of a new PIN. Make sure the value adheres the 3–12 digits
+constraint. Save, and reboot into KOReader. Use the new PIN to unlock.
 
 ### How do I change the lock screen background?
 

@@ -11,6 +11,7 @@ local Notification = require("ui/widget/notification")
 local T = ffiUtil.template
 
 local pluginSettings = require("plugin/settings")
+local pluginRegistry = require("plugin/pluginregistry")
 local pluginApi = require("plugin/publicapi")
 local PluginUpdateMgr = require("plugin/updatemanager")
 local settingsCtrl = require("plugin/ui/ctrl/settingsctrl")
@@ -29,13 +30,28 @@ end
 
 local meta_origin = dofile(getPluginDir() .. "/_meta.lua")
 
+local function pluginsMenuItems()
+    local list = {};
+    for _,plugin in pairs(pluginRegistry.registry) do
+        table.insert(list, {
+            text = plugin.name,
+            checked_func = function() return pluginSettings.isPluginEnabled(plugin.id) end,
+            callback = function() pluginRegistry:togglePluginEnabled(plugin.id) end,
+            hold_callback = plugin.description and function()
+                UIManager:show(InfoMessage:new { text = plugin.description })
+            end,
+        })
+    end
+    return list
+end
+
 local menus = {
     screenlockpin_config = {
         sorting_hint = "screen",
         text = _("Lock screen"),
         sub_item_table = {
             {
-                text = _("Enable"),
+                text = _("Enable lock screen"),
                 checked_func = options_enabled,
                 check_callback_updates_menu = true,
                 callback = function(menu_instance)
@@ -62,31 +78,36 @@ local menus = {
                 separator = true,
             },
             {
+                text = _("Change PIN"),
+                enabled_func = change_pin_enabled,
+                keep_menu_open = true,
+                callback = function(menu_instance)
+                    settingsCtrl.showChangePinDialog({
+                            callback = function (changed)
+                                if changed then
+                                    menu_instance:updateItems()
+                                    Notification:notify(_("PIN changed."), Notification.SOURCE_DISPATCHER)
+                                end
+                            end,
+                        })
+                end,
+            },
+            {
                 text = _("Lock screen options"),
                 enabled_func = options_enabled,
                 callback = settingsCtrl.showUiSettingsDialog,
+            },
+            {
+                text = _("Plugins"),
+                enabled_func = function() return options_enabled() and next(pluginRegistry.registry) ~= nil end,
+                sub_item_table = pluginsMenuItems(),
+                separator = true,
             },
             {
                 text = _("Check for updates"),
                 keep_menu_open = true,
                 callback = function()
                     PluginUpdateMgr.instance:checkNow({ silent = false })
-                end,
-                separator = true,
-            },
-            {
-                text = _("Change PIN"),
-                enabled_func = change_pin_enabled,
-                keep_menu_open = true,
-                callback = function(menu_instance)
-                    settingsCtrl.showChangePinDialog({
-                        callback = function (changed)
-                            if changed then
-                                menu_instance:updateItems()
-                                Notification:notify(_("PIN changed."), Notification.SOURCE_DISPATCHER)
-                            end
-                        end,
-                    })
                 end,
             },
             {
@@ -180,4 +201,14 @@ end
 insertExitSettings(reader_order)
 insertExitSettings(fm_order)
 
-return menus
+local function updatePluginsList()
+    local menu = menus.screenlockpin_config.sub_item_table
+    local pluginsmenu = menu[first_index_where(menu, function(it) return it.text == _("Plugins") end)]
+    pluginsmenu.sub_item_table = pluginsMenuItems()
+end
+
+table.insert(pluginRegistry.on_registry_change, updatePluginsList)
+
+return {
+    menus = menus,
+}

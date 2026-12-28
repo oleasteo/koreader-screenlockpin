@@ -5,6 +5,47 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2026.12] - 2026-12-28
+
+A big update with many user requests being handled.
+
+We now handle selected gestures (unlock, frontlight, suspend) in accordance with the UI app behind
+the lock screen. Make sure to set up your unlock gesture for both the file manager and the reader
+to avoid confusion. The public API now exposes some hooks in form of plugins to customize the lock
+screen for specific needs.
+An example script to automatically unlock when connected to WiFi (as per user request) can be found
+in the repository.
+Lastly, most PINs will now be stored obfuscated. Not hashed (for performance reasons), but just
+mathematically obscured to hide it from readers of the settings file. No action required. The
+obfuscation is only performed with PINs that don't cause number overflows (up to 9 digit PINs in
+tests).
+
+Cheers and get well into 2027 🥂🎇
+
+### Changed
+
+- [#65](https://github.com/oleasteo/koreader-screenlockpin/issues/65)
+  The stored PIN within device settings is obfuscated (simple maths) to make it less obvious to
+  people with file access. Note: this is only done for PINs that don't cause an integer overflow
+  (about 9 digits max). For very long PINs, the plain text PIN is still stored instead.
+- Actions triggered by the public API will now have a `api/` prefix in the cause instead of `api_`.
+- The default frontlight mode is now `off`; frontlight gestures can be configured with the UI
+  gesture managers. The custom frontlight control will probably be removed once we create a
+  dedicated gesture manager for the lock screen.
+
+### Fixed
+
+- The network listener is now ensured to run in the background when the lock screen is shown.
+
+### Added
+
+- [#62](https://github.com/oleasteo/koreader-screenlockpin/issues/62)
+  Add `plugin` API for 3rd party scripts to register to hooks. Plugins can be enabled/disabled in
+  a new submenu.
+- [#64](https://github.com/oleasteo/koreader-screenlockpin/issues/64)
+  Gestures associated with `sleep`, `unlock`, or frontlight will now be cloned from the active UI
+  app (file manager / reader).
+
 ## [2026.10] - 2026-10-01
 
 This update comes with some temporary lock screen bypass options. A new dispatcher action makes it
@@ -167,6 +208,7 @@ the bottom of the panel. It also includes a render fix after device deep sleep.
 Merry Christmas 🎄 and a happy new year! 🚀
 
 ### Added
+## [2026.10] - 2026-10-01
 
 - [#8](https://github.com/oleasteo/koreader-screenlockpin/issues/8)
   Device status text with time, battery, and frontlight. 
