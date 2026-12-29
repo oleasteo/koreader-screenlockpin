@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Plugin hooks `onEnable` and `onDisable` are now also called if the ScreenLockPin plugin is
+  stopped or restarted. This allows for better garbage collection on the plugins.
+
 ### Fixed
 
 - Minor memory leak with UI app switches (file manager, reader).

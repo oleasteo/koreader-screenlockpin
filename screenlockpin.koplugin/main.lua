@@ -8,6 +8,7 @@ local EventListener = require("ui/widget/eventlistener")
 local ScreenLockPinPublicApi = require("plugin/publicapi")
 local pluginMenu = require("plugin/menu")
 local pluginSettings = require("plugin/settings")
+local pluginRegistry = require("plugin/pluginregistry")
 local PluginUpdateMgr = require("plugin/updatemanager")
 local PluginKeyListener = require("plugin/keylistener")
 local onBootHook = require("plugin/util/onboothook")
@@ -129,6 +130,10 @@ local function initGlobals()
     if globals_state == "booting" then
         logger.dbg("ScreenLockPin: monkey-patching UIManager:run")
         onBootHook.enable(onBoot)
+    else
+        -- a plugin gets onEnable during registry:add, so we only have to call it again if the plugin was actively
+        -- stopped and re-started
+        pluginRegistry:callHook("onEnable", { cause = "plugin-restart" })
     end
 
     initialSetupCtrl.checkAndRun()
@@ -219,6 +224,7 @@ end
 
 function ScreenLockPinPlugin:stopPlugin()
     if globals_state ~= "up" then return end
+    pluginRegistry:callHook("onDisable", { cause = "plugin-stop" })
     freeGlobals()
     return true
 end
