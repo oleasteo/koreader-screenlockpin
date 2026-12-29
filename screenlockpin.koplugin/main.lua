@@ -15,25 +15,48 @@ local screensaverUtil = require("plugin/util/screensaverutil")
 local lockscreenCtrl = require("plugin/ui/ctrl/lockscreenctrl")
 local initialSetupCtrl = require("plugin/ui/ctrl/initialsetup")
 
-local ScreenLockPinPlugin = EventListener:extend { stopped = false }
+local ScreenLockPinPlugin = EventListener:extend {
+    public_api = ScreenLockPinPublicApi
+}
+
+-- booting | up | down
+local globals_state = "booting"
 local last_suspend_ts = 0
 
-pluginSettings.init()
-assert(PluginShare.screen_lock_pin == nil, "Expected PluginShare.screen_lock_pin to be nil")
-PluginShare.screen_lock_pin = ScreenLockPinPublicApi
-if type(PluginShare.on_screen_lock_pin_init) == "table" then
-    for i,fn in ipairs(PluginShare.on_screen_lock_pin_init) do
-        assert(type(fn) == "function", "Expected on_screen_lock_pin_init[" .. i .. "] to be a function")
-        fn(ScreenLockPinPublicApi)
+local function onBoot()
+    if not pluginSettings.shouldLockOnBoot() then
+        if PluginUpdateMgr.instance then PluginUpdateMgr.instance:ping() end
+        return
     end
-    PluginShare.on_screen_lock_pin_init = false
+    -- make sure to use up disable next with higher priority than other disables
+    local tmp_disabled = pluginSettings.useDisableNext()
+    if not tmp_disabled and not pluginSettings.getEnabled() then
+        if PluginUpdateMgr.instance then PluginUpdateMgr.instance:ping() end
+        return
+    end
+    if tmp_disabled then
+        -- no update manager ping as those temporary disables suggest the user doesn't want any
+        -- disruptions
+        return
+    end
+    logger.dbg("ScreenLockPin: lock on boot")
+    screensaverUtil.showWhileAwake("lockonboot")
+    lockscreenCtrl.showOrClearLockScreen("boot")
 end
 
-logger.dbg("ScreenLockPin: monkey-patching UIManager:run")
-onBootHook.enable(function() ScreenLockPinPlugin.onBoot() end)
+local function initPublicApi()
+    if PluginShare.screen_lock_pin ~= nil then return end
+    PluginShare.screen_lock_pin = ScreenLockPinPublicApi
+    if type(PluginShare.on_screen_lock_pin_init) == "table" then
+        for i,fn in ipairs(PluginShare.on_screen_lock_pin_init) do
+            assert(type(fn) == "function", "Expected on_screen_lock_pin_init[" .. i .. "] to be a function")
+            fn(ScreenLockPinPublicApi)
+        end
+        PluginShare.on_screen_lock_pin_init = false
+    end
+end
 
-function ScreenLockPinPlugin:init()
-    logger.dbg("ScreenLockPin: plugin init")
+local function initDispatcherActions()
     Dispatcher:registerAction("screenlockpin_enable", {
         category  = "none",
         event     = "EnableLockScreen",
@@ -71,15 +94,25 @@ function ScreenLockPinPlugin:init()
         device    = true,
         separator = true,
     })
-    self.ui.menu:registerToMainMenu({
-        addToMainMenu = function(_, menu_items)
-            logger.dbg("ScreenLockPin: adding menu items")
-            for key, menu in pairs(pluginMenu.menus) do menu_items[key] = menu end
-        end
-    })
+end
 
-    self.public_api = ScreenLockPinPublicApi
-    PluginShare.screen_lock_pin = ScreenLockPinPublicApi
+local function freeDispatcherActions()
+    Dispatcher:removeAction("screenlockpin_enable")
+    Dispatcher:removeAction("screenlockpin_disable")
+    Dispatcher:removeAction("screenlockpin_disable_next")
+    Dispatcher:removeAction("screenlockpin_toggle")
+    Dispatcher:removeAction("screenlockpin_lock")
+    Dispatcher:removeAction("screenlockpin_unlock")
+end
+
+local function initGlobals()
+    if globals_state == "up" then return end
+
+    logger.dbg("ScreenLockPin: plugin init (globals)")
+
+    pluginSettings.init()
+    initDispatcherActions()
+    initPublicApi()
 
     PluginShare.plugin_updater_v1.registerPause(function ()
         if lockscreenCtrl.isActive() then return "ScreenLockPin:LockScreen" end
@@ -91,8 +124,53 @@ function ScreenLockPinPlugin:init()
         between_remind = pluginSettings.getUpdateReminderInterval(),
     }
 
-    initialSetupCtrl.checkAndRun()
     PluginKeyListener.rewireHotkeys()
+
+    if globals_state == "booting" then
+        logger.dbg("ScreenLockPin: monkey-patching UIManager:run")
+        onBootHook.enable(onBoot)
+    end
+
+    initialSetupCtrl.checkAndRun()
+
+    globals_state = "up"
+end
+
+local function freeGlobals()
+    if globals_state ~= "up" then return end
+    logger.dbg("ScreenLockPin: plugin teardown (globals)")
+    onBootHook.disable()
+    pluginSettings.destruct()
+    freeDispatcherActions()
+    PluginShare.screen_lock_pin = nil
+    PluginShare.on_screen_lock_pin_init = nil
+    PluginUpdateMgr.instance:free()
+    PluginUpdateMgr.instance = nil
+    PluginKeyListener.dropHotkeys()
+    globals_state = "down"
+end
+
+--
+-- Initial code execution upon plugin load
+--
+
+initGlobals()
+
+--
+-- KOReader hook: called on every ui app switch (file manager, reader)
+--
+function ScreenLockPinPlugin:init()
+    -- make sure to re-init globals if plugin was stopped at some point
+    initGlobals()
+
+    logger.dbg("ScreenLockPin: plugin init (ui instance)")
+
+    self.ui.menu:registerToMainMenu({
+        addToMainMenu = function(_, menu_items)
+            logger.dbg("ScreenLockPin: adding menu items")
+            for key, menu in pairs(pluginMenu.menus) do menu_items[key] = menu end
+        end
+    })
 end
 
 -- KOReader dispatcher actions (registered in ScreenLockPinPlugin:init)
@@ -140,16 +218,8 @@ end
 -- KOReader plugin hooks (on plugin disable)
 
 function ScreenLockPinPlugin:stopPlugin()
-    if self.stopped then return end
-    logger.dbg("ScreenLockPin: disable plugin")
-    onBootHook.disable()
-    pluginSettings.destruct()
-    PluginShare.screen_lock_pin = nil
-    PluginUpdateMgr.instance:free()
-    PluginUpdateMgr.instance = nil
-    PluginKeyListener.dropHotkeys()
-    self.public_api = nil
-    self.stopped = true
+    if globals_state ~= "up" then return end
+    freeGlobals()
     return true
 end
 
@@ -160,6 +230,10 @@ function ScreenLockPinPlugin:deletePluginSettings()
 end
 
 -- KOReader plugin hooks
+
+function ScreenLockPinPlugin:onClose()
+    logger.dbg("ScreenLockPin: plugin teardown (instance)")
+end
 
 function ScreenLockPinPlugin:onSuspend()
     if not lockscreenCtrl.isActive() then
@@ -180,7 +254,6 @@ local function isShortSuspend()
 end
 
 function ScreenLockPinPlugin:onResume()
-    if self.stopped then return end
     if not pluginSettings.shouldLockOnWakeup() then
         PluginUpdateMgr.instance:ping()
         return
@@ -202,29 +275,6 @@ function ScreenLockPinPlugin:onResume()
     -- this enables us to create a lock screen first before closing the
     -- screensaver. We get the responsibility to close the widget later…
     lockscreenCtrl.showOrClearLockScreen("resume")
-end
-
--- Monkey-patched hook (registered via onBootHook)
-
-function ScreenLockPinPlugin.onBoot()
-    if not pluginSettings.shouldLockOnBoot() then
-        if PluginUpdateMgr.instance then PluginUpdateMgr.instance:ping() end
-        return
-    end
-    -- make sure to use up disable next with higher priority than other disables
-    local tmp_disabled = pluginSettings.useDisableNext()
-    if not tmp_disabled and not pluginSettings.getEnabled() then
-        if PluginUpdateMgr.instance then PluginUpdateMgr.instance:ping() end
-        return
-    end
-    if tmp_disabled then
-        -- no update manager ping as those temporary disables suggest the user doesn't want any
-        -- disruptions
-        return
-    end
-    logger.dbg("ScreenLockPin: lock on boot")
-    screensaverUtil.showWhileAwake("lockonboot")
-    lockscreenCtrl.showOrClearLockScreen("boot")
 end
 
 -- Wire keyboard related hooks

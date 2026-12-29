@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Minor memory leak with UI app switches (file manager, reader).
+
 ## [2026.12] - 2026-12-28
 
 A big update with many user requests being handled.
