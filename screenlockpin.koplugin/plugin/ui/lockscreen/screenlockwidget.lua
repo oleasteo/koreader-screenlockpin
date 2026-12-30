@@ -32,7 +32,6 @@ function ScreenLockWidget:init()
         on_display_update = function(text, options)
             local textbox = self[1];
             if not textbox then return end
-            require("logger").warn(require("dump")(options))
             local use_black = not (options.placeholder or options.throttle)
             textbox.fgcolor = use_black and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_GRAY_6;
             textbox.refreshtype = use_black and "fast" or "ui";
