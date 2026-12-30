@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- [#66](https://github.com/oleasteo/koreader-screenlockpin/issues/66)
+  Use a dedicated gesture manager for lock screen with future KOReader release (once changes) are
+  upstreamed. For older versions of KOReader, the old behavior is applied (cloning gestures of UI
+  app instance).
 - Plugin hooks `onEnable` and `onDisable` are now also called if the ScreenLockPin plugin is
   stopped or restarted. This allows for better garbage collection on the plugins.
 

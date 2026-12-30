@@ -6,7 +6,7 @@ local Notification = require("ui/widget/notification")
 local EventListener = require("ui/widget/eventlistener")
 
 local ScreenLockPinPublicApi = require("plugin/publicapi")
-local pluginMenu = require("plugin/menu")
+local pluginMenus = require("plugin/menus")
 local pluginSettings = require("plugin/settings")
 local pluginRegistry = require("plugin/pluginregistry")
 local PluginUpdateMgr = require("plugin/updatemanager")
@@ -173,7 +173,7 @@ function ScreenLockPinPlugin:init()
     self.ui.menu:registerToMainMenu({
         addToMainMenu = function(_, menu_items)
             logger.dbg("ScreenLockPin: adding menu items")
-            for key, menu in pairs(pluginMenu.menus) do menu_items[key] = menu end
+            for key, menu in pairs(pluginMenus) do menu_items[key] = menu end
         end
     })
 end

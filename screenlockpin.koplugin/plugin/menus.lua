@@ -10,6 +10,7 @@ local InfoMessage = require("ui/widget/infomessage")
 local Notification = require("ui/widget/notification")
 local T = ffiUtil.template
 
+local ScreenLockPinGestures = require("plugin/gestures")
 local pluginSettings = require("plugin/settings")
 local pluginRegistry = require("plugin/pluginregistry")
 local pluginApi = require("plugin/publicapi")
@@ -103,6 +104,7 @@ local menus = {
                 sub_item_table = pluginsMenuItems(),
                 separator = true,
             },
+            { placeholder = "gesture_manager" },
             {
                 text = _("Check for updates"),
                 keep_menu_open = true,
@@ -209,6 +211,15 @@ end
 
 table.insert(pluginRegistry.on_registry_change, updatePluginsList)
 
-return {
-    menus = menus,
-}
+local category = menus.screenlockpin_config.sub_item_table
+local idx = first_index_where(category, function (it) return it.placeholder == "gesture_manager" end)
+table.remove(category, idx)
+if ScreenLockPinGestures.instance then
+    for _,key in ipairs({ "gesture_manager", "gesture_overview" }) do
+        table.insert(category, idx, ScreenLockPinGestures.instance.menu_items[key])
+        idx = idx + 1
+    end
+    category[idx - 1].separator = true
+end
+
+return menus

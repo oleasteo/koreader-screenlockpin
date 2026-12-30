@@ -26,6 +26,7 @@ and more…
 - 🪃 **Lightweight design** — optimized for performance
 - 🗽 **PIN length** — 3 to 12 digits
 - ⏱️ **Deferred locking** — bypass lockscreen for short sleep periods
+- 🫰 **Gestures** — dedicated gestures allow alternative 'secret' unlock
 
 This plugin is designed for **privacy and casual protection**, not cryptographic
 security.
@@ -62,8 +63,7 @@ group.
 ### Frontlight Control
 
 The frontlight control is disabled by default as we now support gestures associated with the
-frontlight. Note that as of now, the gestures of the active UI behind the lock (file manager or
-reader) are used.
+frontlight. The frontlight controls are subject to be removed soon.
 
 If frontlight controls are enabled, tapping the lock screen outside the visible frame area adjusts
 the frontlight brightness. Tapping the upper half of the screen increases brightness, while

@@ -7,11 +7,13 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local Screen = Device.screen
 
 local mathu = require("plugin/util/math")
+local ScreenLockPinGestures = require("plugin/gestures")
 local pluginSettings = require("plugin/settings")
 
 -- all gestures that include these actions will be cloned from the reader or filemanager configured gestures (whichever
 -- is running behind the lock screen)
-local GESTURE_ACTIONS_CLONE = {
+-- @deprecated Subject to be removed once Gesture API is shipped upstream.
+local _LEGACY_GESTURE_ACTIONS_CLONE = {
     screenlockpin_unlock = true,
     suspend = true,
     toggle_frontlight = true,
@@ -23,8 +25,9 @@ local GESTURE_ACTIONS_CLONE = {
     decrease_frontlight_warmth = true,
 }
 
-local function hasActionToClone(actions)
-    for name in pairs(GESTURE_ACTIONS_CLONE) do if actions[name] then return true end end
+-- @deprecated Subject to be removed once Gesture API is shipped upstream.
+local function _legacy_hasActionToClone(actions)
+    for name in pairs(_LEGACY_GESTURE_ACTIONS_CLONE) do if actions[name] then return true end end
     return false
 end
 
@@ -53,7 +56,8 @@ function OutsideAreaInput:init()
     end
 end
 
-function OutsideAreaInput:_cloneGestureEvent(ui, key)
+-- @deprecated Subject to be removed once Gesture API is shipped upstream.
+function OutsideAreaInput:_legacy_cloneGestureEvent(ui, key)
     if util.stringStartsWith(key, "multiswipe") then
         -- multiswipe gestures all map to the same gesture event; must only be copied once
         key = "multiswipe"
@@ -79,12 +83,21 @@ function OutsideAreaInput:_cloneGestureEvent(ui, key)
     return true
 end
 
-function OutsideAreaInput:setupGestureEvents()
-    if not Device:isTouchDevice() then return end
+-- @deprecated Subject to be removed once Gesture API is shipped upstream.
+function OutsideAreaInput:_legacy_cloneGestures()
     local ui_actions = self.ui and self.ui.gestures and self.ui.gestures.gestures
     if not ui_actions then return end
     for key, actions in pairs(ui_actions) do
-        if hasActionToClone(actions) then self:_cloneGestureEvent(self.ui, key) end
+        if _legacy_hasActionToClone(actions) then self:_legacy_cloneGestureEvent(self.ui, key) end
+    end
+end
+
+function OutsideAreaInput:setupGestureEvents()
+    if ScreenLockPinGestures.instance then
+        ScreenLockPinGestures.instance:attach(self)
+    elseif not ScreenLockPinGestures.compatible and Device:isTouchDevice() then
+        logger.dbg("ScreenLockPin: Gesture API not found (using an old KOReader version?). Fallback to legacy gesture handler cloning…")
+        self:_legacy_cloneGestures()
     end
 end
 
@@ -119,9 +132,17 @@ function OutsideAreaInput:onHoldScreen(_, ges)
     return true
 end
 
+function OutsideAreaInput:onCloseWidget()
+    if ScreenLockPinGestures.instance then ScreenLockPinGestures.instance:detach(self) end
+end
+
 function OutsideAreaInput:relayout(dimen)
     self.screen_mid = dimen.h / 2
-    self.ui:updateTouchZonesOnScreenResize(dimen)
+    if ScreenLockPinGestures.compatible then
+        self:updateTouchZonesOnScreenResize(dimen)
+    else
+        self.ui:updateTouchZonesOnScreenResize(dimen)
+    end
 end
 
 return OutsideAreaInput
